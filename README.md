@@ -1,1 +1,56 @@
 # tegere-ext
+
+Extensión de navegador **Manifest V3** (compatible con **Chromium/Brave/Chrome** y **Firefox**) para desencriptar contraseñas ocultas en imágenes `.png` generadas por [`tegere`](https://github.com/gon-alv/tegere) directamente en el navegador mediante **WebAssembly**.
+
+## Características principales
+
+- **Drag & Drop directo**: arrastra una imagen `.png` de Tegere sobre cualquier campo `<input type="password">`.
+- **Popup aislado anti-keylogger**: solicita la passphrase en un `<iframe>` de origen propio (`chrome-extension://` o `moz-extension://`) montado dentro de un Shadow DOM cerrado.
+- **Límite de 3 intentos y limpieza en RAM**: permite hasta 3 intentos fallidos; al 3er fallo, al cancelar o al completar el desbloqueo, limpia los buffers en JavaScript y en el heap lineal de WebAssembly (`zeroize`).
+- **Compatible con SPAs**: inyecta mediante el setter nativo de `HTMLInputElement.prototype`, actualiza `_valueTracker` (React) y emite eventos `input` y `change`.
+- **100 % autónoma**: compila el núcleo Rust de `tegere` (`v0.2.0`, `default-features = false`) a WebAssembly (`~271 KiB`) sin dependencias npm externas.
+
+## Requisitos
+
+- **Rust y Cargo** (`1.100.1+`, `edition = "2024"`) con target `wasm32-unknown-unknown` instalado (en Arch/CachyOS: `sudo pacman -S rust rust-wasm`).
+- **Node.js** (`v22+` / `v26` probado) para el script de empaquetado y las pruebas automatizadas.
+- Repositorio hermano `tegere` en `../Steg-App` (versión `0.2.0` con `decrypt_bytes` y features opcionales).
+
+## Estructura del proyecto
+
+- `wasm/`: crate `tegere-wasm` (puente C-ABI / `cdylib` hacia `tegere::decrypt_bytes`).
+- `extension/`: código fuente compartido de la extensión (`shared/`, `background/`, `content/`, `ui/`, `icons/`, `manifest.base.json`).
+- `scripts/build.mjs`: compila el `.wasm` en release y genera `dist/chromium/` y `dist/firefox/`.
+- `demo/`: página de prueba (`login-test.html`) e imagen real (`sample-credential.png`) creada con `tegere`.
+- `tests/`: pruebas automatizadas con `node --test`.
+- `docs/ARQUITECTURA.md`: documentación técnica detallada del diseño, seguridad y ABI WASM.
+
+## Compilación y pruebas
+
+```bash
+# 1. Compilar el módulo WASM y generar dist/chromium y dist/firefox
+node scripts/build.mjs
+
+# 2. Ejecutar tests unitarios FFI del crate Rust tegere-wasm
+cargo test --manifest-path wasm/Cargo.toml
+
+# 3. Ejecutar suite de pruebas Node.js (WASM real + SessionStore + PNG/Base64)
+node --test tests/*.test.mjs
+```
+
+## Cargar la extensión y probarla localmente
+
+### En Chromium / Brave / Chrome
+1. Abre `chrome://extensions` y activa **Modo de desarrollador**.
+2. Pulsa **Cargar descomprimida** y selecciona la carpeta `dist/chromium/`.
+3. *(Solo si vas a abrir `demo/login-test.html` como `file://`)*: entra en **Detalles** de la extensión y activa **Permitir acceso a las URL de archivo**.
+
+### En Firefox
+1. Abre `about:debugging#/runtime/this-firefox`.
+2. Pulsa **Cargar complemento temporal…** y selecciona `dist/firefox/manifest.json`.
+
+### Probar con el banco de pruebas incluido
+1. Abre `demo/login-test.html` en el navegador (o sirve el directorio localmente con un servidor HTTP).
+2. Arrastra el archivo `demo/sample-credential.png` desde tu gestor de archivos sobre cualquiera de los campos de contraseña.
+3. Introduce la passphrase de prueba: `tegere-demo-2026`.
+4. Se inyectará el secreto `S3cr3t#Tegere!2026` y podrás comprobar los eventos `input`/`change` y el contador de hasta 3 intentos en caso de error.

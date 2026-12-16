@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tegere — Desbloqueo</title>
+    <link rel="stylesheet" href="prompt.css" />
+  </head>
+  <body>
+    <main class="card" role="dialog" aria-labelledby="dialog-title" aria-modal="true">
+      <header class="header">
+        <div class="brand">
+          <span class="shield" aria-hidden="true">🔒</span>
+          <div>
+            <h1 id="dialog-title">Tegere</h1>
+            <p id="file-meta" class="meta">Cargando sesión aislada…</p>
+          </div>
+        </div>
+        <button id="close-btn" type="button" class="icon-btn" aria-label="Cancelar y cerrar" title="Cancelar (Esc)">
+          ×
+        </button>
+      </header>
+
+      <form id="unlock-form" class="form" novalidate>
+        <label for="passphrase" class="label">Passphrase de la imagen</label>
+        <div class="input-row">
+          <input
+            id="passphrase"
+            name="passphrase"
+            type="password"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Ingresa tu passphrase…"
+            disabled
+          />
+          <button
+            id="toggle-visibility"
+            type="button"
+            class="toggle-btn"
+            aria-label="Mostrar passphrase"
+            aria-pressed="false"
+            disabled
+          >
+            Ver
+          </button>
+        </div>
+
+        <div class="attempts-row" aria-live="polite">
+          <div class="dots" id="attempt-dots" aria-hidden="true">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+          <span id="status-text" class="status-text">Aislado en origen de extensión</span>
+        </div>
+
+        <div class="actions">
+          <button id="cancel-btn" type="button" class="btn btn-secondary">Cancelar</button>
+          <button id="submit-btn" type="submit" class="btn btn-primary" disabled>
+            Desencriptar
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <script type="module" src="prompt.js"></script>
+  </body>
+</html>

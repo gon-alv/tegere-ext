@@ -1,0 +1,27 @@
+[package]
+name = "tegere-wasm"
+version = "0.1.0"
+edition = "2024"
+description = "Puente WebAssembly (cdylib) del núcleo criptográfico tegere para la extensión de navegador"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# En desarrollo local apunta al repositorio hermano Steg-App (v0.2.0).
+# Al publicar el tag v0.2.0 en GitHub, cambiar a:
+# tegere = { git = "https://github.com/gon-alv/tegere.git", tag = "v0.2.0", default-features = false }
+tegere = { path = "../../Steg-App", default-features = false }
+getrandom = { version = "0.2", features = ["custom"] }
+zeroize = "1"
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

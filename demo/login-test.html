@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tegere — Banco de Pruebas Login &amp; SPA</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        --bg: #020617;
+        --card: #0f172a;
+        --border: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --ok: #34d399;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px;
+        background: radial-gradient(circle at top, #0f172a, #020617 65%);
+        color: var(--text);
+        min-height: 100vh;
+      }
+      .container {
+        max-width: 920px;
+        margin: 0 auto;
+        display: grid;
+        gap: 20px;
+      }
+      .banner {
+        background: rgba(14, 165, 233, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 12px;
+        padding: 16px 20px;
+      }
+      .banner h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      .banner p,
+      .banner li {
+        margin: 4px 0;
+        color: #cbd5e1;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      code {
+        background: #1e293b;
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-size: 13px;
+        color: #7dd3fc;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 20px;
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .panel h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 6px;
+      }
+      input[type='email'],
+      input[type='password'],
+      input[type='text'] {
+        width: 100%;
+        height: 40px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #020617;
+        color: var(--text);
+        font-size: 14px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #0ea5e9;
+        border-color: #0ea5e9;
+        color: #082f49;
+      }
+      .log {
+        background: #020617;
+        border: 1px solid #1e293b;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: var(--ok);
+        min-height: 92px;
+        max-height: 180px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <section class="banner">
+        <h1>Banco de pruebas de Tegere Extension</h1>
+        <p>
+          Arrastra el archivo <code>demo/sample-credential.png</code> desde tu gestor de archivos
+          directamente sobre cualquiera de los dos campos de contraseña de abajo.
+        </p>
+        <ul>
+          <li>Passphrase de prueba: <code>tegere-demo-2026</code></li>
+          <li>
+            Secreto esperado tras desencriptar: 18 caracteres UTF-8
+            (<code>S3cr3t#Tegere!2026</code>).
+          </li>
+          <li>
+            Si abres este HTML como <code>file://</code> en Chromium, activa
+            <em>Permitir acceso a las URL de archivo</em> en los detalles de la extensión.
+          </li>
+        </ul>
+      </section>
+
+      <div class="grid">
+        <form class="panel" id="classic-form">
+          <h2>1. Formulario HTML clásico</h2>
+          <p class="subtitle">Verifica captura de drag/drop, popup aislado e inyección directa.</p>
+          <div>
+            <label for="classic-email">Usuario o email</label>
+            <input id="classic-email" type="email" value="usuario@tegere.local" autocomplete="off" />
+          </div>
+          <div>
+            <label for="classic-password">Contraseña (arrastra aquí el .png)</label>
+            <input
+              id="classic-password"
+              type="password"
+              placeholder="Suelta aquí demo/sample-credential.png"
+              autocomplete="off"
+            />
+          </div>
+          <div class="row">
+            <button type="button" id="classic-toggle">Mostrar / Ocultar</button>
+            <button type="submit" class="primary">Probar envío</button>
+          </div>
+          <div class="log" id="classic-log">Esperando archivo .png…</div>
+        </form>
+
+        <form class="panel" id="spa-form">
+          <h2>2. Input controlado tipo SPA / React</h2>
+          <p class="subtitle">
+            Simula <code>_valueTracker</code> de React y registra eventos <code>input</code> y
+            <code>change</code> con <code>bubbles: true</code>.
+          </p>
+          <div>
+            <label for="spa-email">Cuenta SPA</label>
+            <input id="spa-email" type="email" value="dev@spa.local" autocomplete="off" />
+          </div>
+          <div>
+            <label for="spa-password">Contraseña controlada (arrastra aquí el .png)</label>
+            <input
+              id="spa-password"
+              type="password"
+              placeholder="Suelta aquí demo/sample-credential.png"
+              autocomplete="off"
+            />
+          </div>
+          <div class="row">
+            <button type="button" id="spa-toggle">Mostrar / Ocultar</button>
+            <button type="submit" class="primary">Simular estado React</button>
+          </div>
+          <div class="log" id="spa-log">Esperando eventos input/change…</div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const classicForm = document.getElementById('classic-form');
+        const classicPass = document.getElementById('classic-password');
+        const classicToggle = document.getElementById('classic-toggle');
+        const classicLog = document.getElementById('classic-log');
+
+        classicToggle.addEventListener('click', () => {
+          classicPass.type = classicPass.type === 'password' ? 'text' : 'password';
+        });
+
+        classicPass.addEventListener('input', () => {
+          classicLog.textContent = `[input] longitud recibida: ${classicPass.value.length} caracteres`;
+        });
+
+        classicForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          classicLog.textContent = `[submit] longitud=${classicPass.value.length}, coincide=${classicPass.value === 'S3cr3t#Tegere!2026'}`;
+        });
+
+        const spaForm = document.getElementById('spa-form');
+        const spaPass = document.getElementById('spa-password');
+        const spaToggle = document.getElementById('spa-toggle');
+        const spaLog = document.getElementById('spa-log');
+
+        // Simula el tracker interno que usa React para decidir si el valor cambió.
+        let trackedValue = '';
+        spaPass._valueTracker = {
+          getValue() {
+            return trackedValue;
+          },
+          setValue(next) {
+            trackedValue = String(next);
+          },
+        };
+
+        const lines = [];
+        function pushSpaLog(line) {
+          lines.push(line);
+          if (lines.length > 6) lines.shift();
+          spaLog.textContent = lines.join('\n');
+        }
+
+        spaToggle.addEventListener('click', () => {
+          spaPass.type = spaPass.type === 'password' ? 'text' : 'password';
+        });
+
+        spaPass.addEventListener('input', (e) => {
+          const trackerReset = trackedValue !== spaPass.value;
+          trackedValue = spaPass.value;
+          pushSpaLog(
+            `[input] bubbles=${e.bubbles} inputType=${e.inputType ?? 'n/a'} data=${String(e.data)} len=${spaPass.value.length} reactDetect=${trackerReset}`,
+          );
+        });
+
+        spaPass.addEventListener('change', (e) => {
+          pushSpaLog(`[change] bubbles=${e.bubbles} len=${spaPass.value.length}`);
+        });
+
+        spaForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          pushSpaLog(
+            `[submit] estado_spa_len=${trackedValue.length} coincide=${trackedValue === 'S3cr3t#Tegere!2026'}`,
+          );
+        });
+      })();
+    </script>
+  </body>
+</html>
