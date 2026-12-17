@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 import { base64ToBytes, bytesToBase64 } from '../extension/shared/base64.js';
 import { inspectPngHeader } from '../extension/shared/png-check.js';
@@ -55,6 +56,30 @@ test('inspectPngHeader valida PNG reales, dimensiones mínimas y formatos invál
   const oversized = inspectPngHeader(makeHeaderOnlyPng(50, 50), 16);
   assert.equal(oversized.valid, false);
   assert.equal(oversized.reason, 'TOO_LARGE');
+});
+
+test('inspectPngHeader acepta Uint8Array de otro realm (content scripts de Firefox)', () => {
+  const crossRealmBytes = vm.runInNewContext(`(() => {
+    const buf = new Uint8Array(33);
+    buf.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+    const view = new DataView(buf.buffer);
+    view.setUint32(8, 13, false);
+    buf.set([0x49, 0x48, 0x44, 0x52], 12);
+    view.setUint32(16, 200, false);
+    view.setUint32(20, 200, false);
+    return buf;
+  })()`);
+
+  assert.equal(crossRealmBytes instanceof Uint8Array, false);
+  assert.deepEqual(inspectPngHeader(crossRealmBytes), {
+    valid: true,
+    width: 200,
+    height: 200,
+  });
+  assert.deepEqual(
+    Array.from(base64ToBytes(bytesToBase64(crossRealmBytes))),
+    Array.from(crossRealmBytes),
+  );
 });
 
 test('bytesToBase64 y base64ToBytes preservan buffers binarios grandes sin desbordamiento', () => {

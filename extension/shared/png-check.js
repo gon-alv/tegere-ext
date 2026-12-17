@@ -3,11 +3,20 @@ import { MAX_IMAGE_BYTES, MIN_REQUIRED_PIXELS } from './protocol.js';
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const IHDR_TAG = [0x49, 0x48, 0x44, 0x52];
 
+// `instanceof Uint8Array` falla con buffers de otro realm (p. ej. content
+// scripts de Firefox); `ArrayBuffer.isView` sí funciona entre realms.
+function isUint8ArrayLike(value) {
+  return (
+    ArrayBuffer.isView(value) &&
+    Object.prototype.toString.call(value) === '[object Uint8Array]'
+  );
+}
+
 /**
  * Valida la firma PNG, dimensiones IHDR y capacidad mínima de píxeles requerida por Tegere v1.
  */
 export function inspectPngHeader(bytes, maxBytes = MAX_IMAGE_BYTES) {
-  if (!(bytes instanceof Uint8Array)) {
+  if (!isUint8ArrayLike(bytes)) {
     return {
       valid: false,
       reason: 'NOT_PNG',

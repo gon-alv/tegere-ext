@@ -88,7 +88,10 @@ export function compileWasmModule(wasmLoader) {
  * Limpia el buffer de passphrase, la salida WASM y las asignaciones antes de retornar.
  */
 export async function decryptWithWasm(imageBytes, passphrase, options = {}) {
-  if (!(imageBytes instanceof Uint8Array)) {
+  if (
+    !ArrayBuffer.isView(imageBytes) ||
+    Object.prototype.toString.call(imageBytes) !== '[object Uint8Array]'
+  ) {
     return {
       ok: false,
       code: DECRYPT_CODE.INVALID_IMAGE,

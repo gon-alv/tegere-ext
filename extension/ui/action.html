@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tegere — Estado</title>
+    <link rel="stylesheet" href="action.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <header class="header">
+        <div class="brand">
+          <img src="../icons/icon-48.png" alt="" class="logo" width="28" height="28" />
+          <div>
+            <h1>Tegere Passphrase Unlock</h1>
+            <p class="version" id="ext-version">v0.1.1</p>
+          </div>
+        </div>
+      </header>
+
+      <section class="status-card" id="status-card">
+        <span class="badge badge-warn" id="status-badge">Comprobando…</span>
+        <p class="detail" id="detail-text">Verificando acceso en la pestaña actual…</p>
+        <p class="meta" id="meta-text"></p>
+      </section>
+
+      <div class="actions" id="actions-box" hidden>
+        <button id="grant-btn" type="button" class="btn-primary"></button>
+      </div>
+
+      <footer class="hint">
+        Arrastra tu archivo <code>.png</code> de Tegere directamente sobre un campo
+        <code>&lt;input type="password"&gt;</code>.
+      </footer>
+    </main>
+
+    <script type="module" src="action.js"></script>
+  </body>
+</html>

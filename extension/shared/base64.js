@@ -4,7 +4,10 @@ const CHUNK_SIZE = 0x8000;
  * Codifica un `Uint8Array` a Base64 estándar sin riesgo de desbordar la pila de argumentos.
  */
 export function bytesToBase64(bytes) {
-  if (!(bytes instanceof Uint8Array)) {
+  if (
+    !ArrayBuffer.isView(bytes) ||
+    Object.prototype.toString.call(bytes) !== '[object Uint8Array]'
+  ) {
     throw new TypeError('bytesToBase64 requiere un Uint8Array.');
   }
   if (typeof bytes.toBase64 === 'function') {

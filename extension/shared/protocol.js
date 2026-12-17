@@ -7,6 +7,7 @@ export const EXHAUSTED_CLOSE_DELAY_MS = 850;
 export const PORT_NAME = 'tegere-prompt';
 
 export const MSG = Object.freeze({
+  PING: 'TEGERE_PING',
   CREATE_SESSION: 'TEGERE_CREATE_SESSION',
   CANCEL_SESSION: 'TEGERE_CANCEL_SESSION',
   INJECT_SECRET: 'TEGERE_INJECT_SECRET',

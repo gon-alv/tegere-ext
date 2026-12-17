@@ -1,10 +1,15 @@
 (() => {
   'use strict';
 
+  if (globalThis.__tegereContentScriptLoaded) {
+    return;
+  }
+
   const ext = globalThis.browser ?? globalThis.chrome;
   if (!ext?.runtime) {
     return;
   }
+  globalThis.__tegereContentScriptLoaded = true;
 
   const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
   const MIN_REQUIRED_PIXELS = 187;
@@ -13,6 +18,7 @@
   const CHUNK_SIZE = 0x8000;
 
   const MSG = {
+    PING: 'TEGERE_PING',
     CREATE_SESSION: 'TEGERE_CREATE_SESSION',
     CANCEL_SESSION: 'TEGERE_CANCEL_SESSION',
     INJECT_SECRET: 'TEGERE_INJECT_SECRET',
@@ -22,6 +28,25 @@
   let activeHighlight = null;
   let activeOverlay = null;
   let activeToast = null;
+
+  function isUint8ArrayLike(value) {
+    return (
+      ArrayBuffer.isView(value) &&
+      Object.prototype.toString.call(value) === '[object Uint8Array]'
+    );
+  }
+
+  // En content scripts de Firefox, los typed arrays creados a partir de un
+  // ArrayBuffer del DOM pertenecen a otro realm/Xray: hay que copiarlos a un
+  // Uint8Array local para que `instanceof`, `slice`/spread y `fill` funcionen.
+  function copyToLocalUint8Array(source) {
+    const length = source.length >>> 0;
+    const copy = new Uint8Array(length);
+    for (let i = 0; i < length; i++) {
+      copy[i] = source[i];
+    }
+    return copy;
+  }
 
   function bytesToBase64(bytes) {
     if (typeof bytes.toBase64 === 'function') {
@@ -36,7 +61,7 @@
   }
 
   function inspectPngHeader(bytes) {
-    if (!(bytes instanceof Uint8Array)) {
+    if (!isUint8ArrayLike(bytes)) {
       return { valid: false, message: 'Formato inválido: se esperaba una imagen PNG.' };
     }
     if (bytes.length > MAX_IMAGE_BYTES) {
@@ -86,9 +111,16 @@
   }
 
   function hasDraggedFiles(event) {
-    const types = event.dataTransfer?.types;
-    if (!types) return false;
-    return Array.from(types).includes('Files');
+    const dt = event.dataTransfer;
+    if (!dt) return false;
+    if (dt.files && dt.files.length > 0) return true;
+    if (dt.items && dt.items.length > 0) {
+      for (const item of Array.from(dt.items)) {
+        if (item.kind === 'file') return true;
+      }
+    }
+    const types = dt.types ? Array.from(dt.types) : [];
+    return types.includes('Files') || types.includes('application/x-moz-file');
   }
 
   function hideHighlight() {
@@ -364,27 +396,26 @@
     return { ok: true };
   }
 
-  window.addEventListener(
-    'dragover',
-    (event) => {
-      if (!event.isTrusted || !hasDraggedFiles(event)) {
-        hideHighlight();
-        return;
-      }
-      const input = getPasswordInputTarget(event);
-      if (!input) {
-        hideHighlight();
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = 'copy';
-      }
-      showHighlight(input);
-    },
-    { capture: true },
-  );
+  function handleDragEnterOrOver(event) {
+    if (!event.isTrusted || !hasDraggedFiles(event)) {
+      hideHighlight();
+      return;
+    }
+    const input = getPasswordInputTarget(event);
+    if (!input) {
+      hideHighlight();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
+    showHighlight(input);
+  }
+
+  window.addEventListener('dragenter', handleDragEnterOrOver, { capture: true });
+  window.addEventListener('dragover', handleDragEnterOrOver, { capture: true });
 
   window.addEventListener(
     'dragleave',
@@ -418,7 +449,7 @@
       let bytes;
       try {
         const buffer = await file.arrayBuffer();
-        bytes = new Uint8Array(buffer);
+        bytes = copyToLocalUint8Array(new Uint8Array(buffer));
       } catch {
         showToast('No se pudo leer el archivo arrastrado.');
         return;
@@ -464,6 +495,14 @@
 
   ext.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!message || typeof message.type !== 'string') {
+      return false;
+    }
+
+    if (message.type === MSG.PING) {
+      const passwordInputs = document.querySelectorAll(
+        'input[type="password"]:not(:disabled):not([readonly])',
+      ).length;
+      sendResponse({ ok: true, active: true, passwordInputs });
       return false;
     }
 

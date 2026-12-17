@@ -57,7 +57,10 @@ export class SessionStore {
   }
 
   createSession({ imageBytes, fileName = 'imagen.png', tabId, frameId = 0 }) {
-    if (!(imageBytes instanceof Uint8Array)) {
+    if (
+      !ArrayBuffer.isView(imageBytes) ||
+      Object.prototype.toString.call(imageBytes) !== '[object Uint8Array]'
+    ) {
       return {
         ok: false,
         code: DECRYPT_CODE.INVALID_IMAGE,

@@ -149,8 +149,16 @@
             (<code>S3cr3t#Tegere!2026</code>).
           </li>
           <li>
-            Si abres este HTML como <code>file://</code> en Chromium, activa
-            <em>Permitir acceso a las URL de archivo</em> en los detalles de la extensión.
+            <strong>Recomendado:</strong> abre esta página vía HTTP con
+            <code>node scripts/serve-demo.mjs</code> (<code>http://127.0.0.1:8787/login-test.html</code>)
+            y haz clic en el icono de Tegere en la barra del navegador para verificar/activar el acceso
+            en MV3.
+          </li>
+          <li>
+            Si abres este HTML directamente como <code>file:///</code>, activa primero el acceso a
+            archivos locales en tu navegador (<code>about:addons</code> en Firefox →
+            <em>Acceder a archivos locales</em>, o <code>chrome://extensions</code> →
+            <em>Permitir acceso a las URL de archivo</em>) y recarga la pestaña.
           </li>
         </ul>
       </section>
@@ -272,6 +280,26 @@
             `[submit] estado_spa_len=${trackedValue.length} coincide=${trackedValue === 'S3cr3t#Tegere!2026'}`,
           );
         });
+
+        function attachInactiveFallback(inputEl, logFn) {
+          inputEl.addEventListener('dragover', (e) => {
+            e.preventDefault();
+          });
+          inputEl.addEventListener('drop', (e) => {
+            // Si el content script de Tegere está activo, intercepta en capture y llama stopPropagation().
+            // Este listener en fase bubble solo se ejecuta si la extensión no tiene permiso en esta pestaña.
+            e.preventDefault();
+            logFn(
+              '[aviso] El navegador entregó el archivo a la página porque Tegere no está activo en esta pestaña.\n' +
+                'Haz clic en el icono de Tegere en la barra para autorizar el sitio (o abre http://127.0.0.1:8787/login-test.html con "node scripts/serve-demo.mjs").',
+            );
+          });
+        }
+
+        attachInactiveFallback(classicPass, (msg) => {
+          classicLog.textContent = msg;
+        });
+        attachInactiveFallback(spaPass, pushSpaLog);
       })();
     </script>
   </body>
