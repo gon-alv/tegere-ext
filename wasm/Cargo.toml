@@ -11,8 +11,8 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # En desarrollo local apunta al repositorio hermano Steg-App (v0.2.0).
 # Al publicar el tag v0.2.0 en GitHub, cambiar a:
-# tegere = { git = "https://github.com/gon-alv/tegere.git", tag = "v0.2.0", default-features = false }
-tegere = { path = "../../Steg-App", default-features = false }
+tegere = { git = "https://github.com/gon-alv/tegere.git", tag = "v0.2.0", default-features = false }
+# tegere = { path = "../../Steg-App", default-features = false }
 getrandom = { version = "0.2", features = ["custom"] }
 zeroize = "1"
 
