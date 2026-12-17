@@ -127,7 +127,8 @@ El script `scripts/build.mjs` genera dos paquetes independientes a partir de `ex
   - Los bytes de la imagen se envían como Base64 desde el Content Script porque `chrome.runtime.sendMessage` serializa con JSON (donde `Uint8Array` / `ArrayBuffer` perderían su contenido).
 - **`dist/firefox/`**:
   - `background: { "scripts": ["background/service-worker.js"], "type": "module" }`.
-  - `browser_specific_settings.gecko`: `{ "id": "tegere-ext@tegere.local", "strict_min_version": "128.0" }`.
+  - `browser_specific_settings.gecko`: `{ "id": "tegere-ext@tegere.local", "strict_min_version": "140.0", "data_collection_permissions": { "required": ["none"] } }`.
+  - `browser_specific_settings.gecko_android`: `{ "strict_min_version": "142.0" }`.
 - **Content Script clásico**: `extension/content/content-script.js` se escribe como IIFE sin `import`/`export`, porque MV3 no soporta módulos ES en `content_scripts`.
 
 ---

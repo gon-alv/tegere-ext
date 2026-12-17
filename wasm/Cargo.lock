@@ -439,6 +439,7 @@ dependencies = [
 [[package]]
 name = "tegere"
 version = "0.2.0"
+source = "git+https://github.com/gon-alv/tegere.git?rev=1c4a0a6df7fa67a7d73a9d62ef1e77d0f5835c1e#1c4a0a6df7fa67a7d73a9d62ef1e77d0f5835c1e"
 dependencies = [
  "aes-gcm",
  "argon2",
