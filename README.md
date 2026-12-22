@@ -5,6 +5,7 @@ Extensión de navegador **Manifest V3** (compatible con **Chromium/Brave/Chrome*
 ## Características principales
 
 - **Drag & Drop directo**: arrastra una imagen `.png` de Tegere sobre cualquier campo `<input type="password">`.
+- **Desbloqueo efímero al portapapeles**: abre una mini-ventana dedicada desde el popup de la extensión para arrastrar o elegir una imagen `.png`, copiar el secreto al portapapeles durante **15 segundos** (útil para paneles laterales o popups de otras extensiones como **Bitwarden**) y limpiarlo automáticamente al terminar.
 - **Popup aislado anti-keylogger**: solicita la passphrase en un `<iframe>` de origen propio (`chrome-extension://` o `moz-extension://`) montado dentro de un Shadow DOM cerrado.
 - **Límite de 3 intentos y limpieza en RAM**: permite hasta 3 intentos fallidos; al 3er fallo, al cancelar o al completar el desbloqueo, limpia los buffers en JavaScript y en el heap lineal de WebAssembly (`zeroize`).
 - **Compatible con SPAs**: inyecta mediante el setter nativo de `HTMLInputElement.prototype`, actualiza `_valueTracker` (React) y emite eventos `input` y `change`.
@@ -73,3 +74,8 @@ Luego abre `http://127.0.0.1:8787/login-test.html` en tu navegador.
 2. Arrastra el archivo `demo/sample-credential.png` desde tu gestor de archivos sobre cualquiera de los campos de contraseña.
 3. Introduce la passphrase de prueba: `tegere-demo-2026`.
 4. Se inyectará el secreto `S3cr3t#Tegere!2026` y podrás comprobar los eventos `input`/`change` y el contador de hasta 3 intentos en caso de error.
+
+### 5. Probar el desbloqueo a portapapeles (Bitwarden / paneles de otras extensiones)
+1. Haz clic en el icono de Tegere en la barra del navegador y pulsa **Desbloquear a portapapeles**.
+2. Arrastra `demo/sample-credential.png` sobre la mini-ventana flotante (o haz clic para seleccionarla) e introduce la passphrase.
+3. Al desencriptar, el secreto se copia al portapapeles durante **15 segundos** para pegarlo con `Ctrl+V` en el panel lateral o popup de otra extensión, tras lo cual el portapapeles se limpia automáticamente.

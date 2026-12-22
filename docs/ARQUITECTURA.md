@@ -133,7 +133,17 @@ El script `scripts/build.mjs` genera dos paquetes independientes a partir de `ex
 
 ---
 
-## 7. Estrategia de versionado entre repositorios
+## 7. Modo de portapapeles efímero (`ui/clipboard.html`)
+
+Los navegadores impiden inyectar `content_scripts` o leer el DOM de orígenes de otras extensiones (`moz-extension://` / `chrome-extension://`, como el panel lateral o popup de Bitwarden). Para cubrir ese escenario sin debilitar el aislamiento:
+
+- **Contexto privilegiado no expuesto**: `ui/clipboard.html` se abre en una mini-ventana (`windows.create({ type: 'popup' })`) desde el popup de acción y **no** figura en `web_accessible_resources`, de modo que ninguna web externa puede incrustarla ni invocarla.
+- **Canal y modo separados**: `service-worker.js` valida que `sender.url` pertenezca a `ui/clipboard.html` tanto en `TEGERE_CREATE_CLIPBOARD_SESSION` como en el puerto dedicado `tegere-clipboard`, y vincula la sesión exclusivamente en `SESSION_MODE.CLIPBOARD`. Las sesiones `SESSION_MODE.INJECT` nunca devuelven el secreto por el puerto del `<iframe>`.
+- **Limpieza garantizada del portapapeles (`15 s`)**: tras copiar el secreto con `clipboardWrite`, la mini-ventana inicia una cuenta atrás de 15 segundos. Al expirar (o en `pagehide` si se cierra antes), enfoca brevemente la ventana y vacía el portapapeles mediante `navigator.clipboard.writeText('')` con fallback `document.execCommand('copy')` interceptando el evento `copy` para forzar `text/plain = ""` incluso sin foco activo.
+
+---
+
+## 8. Estrategia de versionado entre repositorios
 
 1. **`FORMAT_VERSION = 1`** (en `tegere/src/crypto.rs`): identifica el formato binario embebido en los `.png`.
 2. **Tags SemVer de `tegere`** (`v0.2.0` añade `decrypt_bytes` y features opcionales `cli` y `extra-formats`): `wasm/Cargo.toml` apunta al repositorio hermano `../../Steg-App` durante desarrollo local y puede fijarse a `tag = "v0.2.0"` en publicación remota.

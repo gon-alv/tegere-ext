@@ -260,7 +260,12 @@ function main() {
   });
 
   const outDirInsideRoot = isInsideRoot(opts.outDir);
-  const archives = [chromiumArchive, firefoxArchive];
+  const archives = fs
+    .readdirSync(opts.outDir)
+    .filter((name) => /^tegere-ext-.*\.(zip|xpi)$/.test(name))
+    .sort()
+    .map((name) => path.join(opts.outDir, name));
+
   const checksumLines = archives.map((archivePath) => {
     const sum = sha256File(archivePath);
     const label = formatChecksumLabel(archivePath, outDirInsideRoot);

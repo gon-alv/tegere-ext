@@ -1,5 +1,5 @@
 import { inspectPngHeader } from '../shared/png-check.js';
-import { DECRYPT_CODE, MAX_ATTEMPTS, SESSION_TTL_MS } from '../shared/protocol.js';
+import { DECRYPT_CODE, MAX_ATTEMPTS, SESSION_MODE, SESSION_TTL_MS } from '../shared/protocol.js';
 
 function randomHex128() {
   const buf = new Uint8Array(16);
@@ -56,7 +56,27 @@ export class SessionStore {
     return this.sessions.has(sessionId);
   }
 
-  createSession({ imageBytes, fileName = 'imagen.png', tabId, frameId = 0 }) {
+  createSession({
+    imageBytes,
+    fileName = 'imagen.png',
+    tabId = null,
+    frameId = 0,
+    mode = SESSION_MODE.INJECT,
+  }) {
+    if (mode !== SESSION_MODE.INJECT && mode !== SESSION_MODE.CLIPBOARD) {
+      if (
+        ArrayBuffer.isView(imageBytes) &&
+        Object.prototype.toString.call(imageBytes) === '[object Uint8Array]'
+      ) {
+        imageBytes.fill(0);
+      }
+      return {
+        ok: false,
+        code: DECRYPT_CODE.INTERNAL_ERROR,
+        message: 'Modo de sesión no soportado.',
+      };
+    }
+
     if (
       !ArrayBuffer.isView(imageBytes) ||
       Object.prototype.toString.call(imageBytes) !== '[object Uint8Array]'
@@ -78,9 +98,16 @@ export class SessionStore {
       };
     }
 
-    // Reemplaza cualquier sesión previa en el mismo tab/frame limpiando sus bytes inmediatamente.
+    const ownerKey =
+      mode === SESSION_MODE.CLIPBOARD
+        ? typeof tabId === 'number'
+          ? `clipboard:${tabId}`
+          : 'clipboard:window'
+        : `inject:${tabId}:${frameId}`;
+
+    // Reemplaza cualquier sesión previa en el mismo contexto limpiando sus bytes inmediatamente.
     for (const [existingId, existing] of this.sessions.entries()) {
-      if (existing.tabId === tabId && existing.frameId === frameId) {
+      if (existing.ownerKey === ownerKey) {
         const evicted = this.destroySession(existingId);
         if (evicted && this.onEvict) {
           this.onEvict(evicted);
@@ -102,6 +129,8 @@ export class SessionStore {
     const session = {
       sessionId,
       promptToken,
+      mode,
+      ownerKey,
       tabId,
       frameId,
       fileName: typeof fileName === 'string' && fileName ? fileName : 'imagen.png',
@@ -127,13 +156,27 @@ export class SessionStore {
     };
   }
 
-  bindPrompt({ sessionId, promptToken, senderTabId, port = null }) {
+  bindPrompt({
+    sessionId,
+    promptToken,
+    senderTabId,
+    port = null,
+    expectedMode = SESSION_MODE.INJECT,
+  }) {
     const session = this.sessions.get(sessionId);
     if (!session) {
       return {
         ok: false,
         code: DECRYPT_CODE.SESSION_NOT_FOUND,
         message: 'La sesión de desbloqueo ha expirado o no existe.',
+      };
+    }
+
+    if (session.mode !== expectedMode) {
+      return {
+        ok: false,
+        code: 'UNAUTHORIZED',
+        message: 'Contexto de sesión no autorizado.',
       };
     }
 
@@ -145,7 +188,12 @@ export class SessionStore {
       };
     }
 
-    if (session.tabId !== senderTabId || !constantTimeEqual(session.promptToken, promptToken)) {
+    const requiresTabMatch =
+      session.mode === SESSION_MODE.INJECT || typeof session.tabId === 'number';
+    if (
+      (requiresTabMatch && session.tabId !== senderTabId) ||
+      !constantTimeEqual(session.promptToken, promptToken)
+    ) {
       return {
         ok: false,
         code: 'UNAUTHORIZED',
@@ -225,7 +273,7 @@ export class SessionStore {
     }
 
     if (result?.ok) {
-      const { tabId, frameId } = session;
+      const { tabId, frameId, mode } = session;
       this.destroySession(sessionId);
       return {
         ok: true,
@@ -233,6 +281,7 @@ export class SessionStore {
         plaintext: result.plaintext,
         tabId,
         frameId,
+        mode,
       };
     }
 
@@ -244,7 +293,7 @@ export class SessionStore {
       const maxAttempts = session.maxAttempts;
 
       if (attempt >= maxAttempts) {
-        const { tabId, frameId } = session;
+        const { tabId, frameId, mode } = session;
         this.destroySession(sessionId);
         return {
           ok: false,
@@ -255,6 +304,7 @@ export class SessionStore {
           exhausted: true,
           tabId,
           frameId,
+          mode,
         };
       }
 
@@ -269,7 +319,7 @@ export class SessionStore {
     }
 
     if (code === DECRYPT_CODE.INVALID_IMAGE || code === DECRYPT_CODE.UNSUPPORTED_VERSION) {
-      const { tabId, frameId, attemptsUsed, maxAttempts } = session;
+      const { tabId, frameId, mode, attemptsUsed, maxAttempts } = session;
       this.destroySession(sessionId);
       return {
         ok: false,
@@ -280,6 +330,7 @@ export class SessionStore {
         exhausted: true,
         tabId,
         frameId,
+        mode,
       };
     }
 
@@ -314,6 +365,7 @@ export class SessionStore {
     this.sessions.delete(sessionId);
     return {
       sessionId: session.sessionId,
+      mode: session.mode,
       tabId: session.tabId,
       frameId: session.frameId,
       port: session.port,

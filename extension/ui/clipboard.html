@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tegere — Portapapeles efímero</title>
+    <link rel="stylesheet" href="clipboard.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div class="brand">
+          <img src="../icons/icon-48.png" alt="" class="logo" width="30" height="30" />
+          <div>
+            <h1>Tegere — Portapapeles efímero</h1>
+            <p class="subtitle">Desbloqueo local WASM para Bitwarden y otras extensiones</p>
+          </div>
+        </div>
+      </header>
+
+      <section id="drop-view" class="card">
+        <div
+          id="dropzone"
+          class="dropzone"
+          role="button"
+          tabindex="0"
+          aria-label="Arrastrar o seleccionar imagen PNG de Tegere"
+        >
+          <span class="drop-icon" aria-hidden="true">🖼️</span>
+          <p class="drop-title">Arrastra aquí tu imagen <code>.png</code> de Tegere</p>
+          <p class="drop-sub">o haz clic para seleccionarla desde tu equipo</p>
+        </div>
+        <input id="file-input" type="file" accept="image/png,.png" hidden />
+        <p id="drop-error" class="inline-error" role="alert" hidden></p>
+        <p class="footnote">
+          Esta ventana permanece abierta al enfocar tu gestor de archivos y limpia el
+          portapapeles automáticamente tras copiar.
+        </p>
+      </section>
+
+      <section id="unlock-view" class="card" hidden>
+        <div class="file-bar">
+          <div class="file-info">
+            <span class="file-label">Imagen cargada</span>
+            <p id="file-meta" class="file-meta">Cargando…</p>
+          </div>
+          <button id="change-image-btn" type="button" class="btn-link">Cambiar imagen</button>
+        </div>
+
+        <form id="unlock-form" class="form" novalidate>
+          <label for="passphrase" class="label">Passphrase de la imagen</label>
+          <div class="input-row">
+            <input
+              id="passphrase"
+              name="passphrase"
+              type="password"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Ingresa tu passphrase…"
+              disabled
+            />
+            <button
+              id="toggle-visibility"
+              type="button"
+              class="toggle-btn"
+              aria-label="Mostrar passphrase"
+              aria-pressed="false"
+              disabled
+            >
+              Ver
+            </button>
+          </div>
+
+          <div class="attempts-row" id="attempts-row" aria-live="polite">
+            <div class="dots" id="attempt-dots" aria-hidden="true">
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </div>
+            <span id="unlock-status" class="status-text">Conectando sesión en RAM…</span>
+          </div>
+
+          <div class="actions">
+            <button id="cancel-unlock-btn" type="button" class="btn btn-secondary">Cancelar</button>
+            <button id="retry-image-btn" type="button" class="btn btn-secondary" hidden>
+              Elegir otra imagen
+            </button>
+            <button id="submit-btn" type="submit" class="btn btn-primary" disabled>
+              Desencriptar
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="copied-view" class="card" hidden>
+        <div class="copied-header">
+          <span class="badge badge-ok">Secreto copiado al portapapeles</span>
+          <strong id="countdown-seconds" class="countdown-seconds">15 s</strong>
+        </div>
+
+        <div class="countdown-track" aria-hidden="true">
+          <div id="countdown-bar" class="countdown-bar"></div>
+        </div>
+
+        <p class="copied-help">
+          Pégalo con <code>Ctrl+V</code> en el panel lateral o popup de Bitwarden antes de que
+          finalice la cuenta atrás. Al terminar, el portapapeles se vaciará automáticamente.
+        </p>
+
+        <p id="copied-warning" class="inline-error" role="alert" hidden></p>
+
+        <div class="copied-actions">
+          <button id="clear-close-btn" type="button" class="btn btn-primary btn-block">
+            Limpiar portapapeles y cerrar
+          </button>
+          <button id="clear-another-btn" type="button" class="btn btn-secondary btn-block">
+            Limpiar y usar otra imagen
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="clipboard.js"></script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tegere Passphrase Unlock",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Desbloquea contraseñas ocultas en imágenes PNG de Tegere mediante arrastrar y soltar en campos de contraseña.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -17,7 +17,7 @@
       "128": "icons/icon-128.png"
     }
   },
-  "permissions": ["activeTab", "scripting"],
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
   "host_permissions": ["http://*/*", "https://*/*", "file:///*"],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"

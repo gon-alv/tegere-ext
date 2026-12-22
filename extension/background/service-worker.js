@@ -1,10 +1,12 @@
 import { base64ToBytes } from '../shared/base64.js';
 import { addAsyncMessageListener, ext, sendTabMessage } from '../shared/browser-polyfill.js';
 import {
+  CLIPBOARD_PORT_NAME,
   DECRYPT_CODE,
   EXHAUSTED_CLOSE_DELAY_MS,
   MSG,
   PORT_NAME,
+  SESSION_MODE,
 } from '../shared/protocol.js';
 import { SessionStore } from './session-store.js';
 import { compileWasmModule, createWasmDecryptor } from './wasm-crypto.js';
@@ -35,11 +37,15 @@ const store = new SessionStore({
   decryptFn: createWasmDecryptor(),
   onExpire(expired) {
     disconnectPortSafe(expired.port);
-    closeOverlaySafe(expired.tabId, expired.frameId, expired.sessionId);
+    if (expired.mode !== SESSION_MODE.CLIPBOARD) {
+      closeOverlaySafe(expired.tabId, expired.frameId, expired.sessionId);
+    }
   },
   onEvict(evicted) {
     disconnectPortSafe(evicted.port);
-    closeOverlaySafe(evicted.tabId, evicted.frameId, evicted.sessionId);
+    if (evicted.mode !== SESSION_MODE.CLIPBOARD) {
+      closeOverlaySafe(evicted.tabId, evicted.frameId, evicted.sessionId);
+    }
   },
 });
 
@@ -62,11 +68,37 @@ addAsyncMessageListener(async (message, sender) => {
       }
 
       const imageBytes = base64ToBytes(message.imageBase64);
+      message.imageBase64 = '';
       return store.createSession({
         imageBytes,
         fileName: message.fileName,
         tabId,
         frameId: typeof sender.frameId === 'number' ? sender.frameId : 0,
+        mode: SESSION_MODE.INJECT,
+      });
+    }
+
+    case MSG.CREATE_CLIPBOARD_SESSION: {
+      const expectedPrefix = ext.runtime.getURL('ui/clipboard.html');
+      const senderUrl = sender?.url ?? '';
+      if (!senderUrl.startsWith(expectedPrefix)) {
+        return {
+          ok: false,
+          message: 'Contexto no autorizado para desbloqueo a portapapeles.',
+        };
+      }
+      if (typeof message.imageBase64 !== 'string' || message.imageBase64.length === 0) {
+        return { ok: false, message: 'Falta el contenido de la imagen.' };
+      }
+
+      const imageBytes = base64ToBytes(message.imageBase64);
+      message.imageBase64 = '';
+      return store.createSession({
+        imageBytes,
+        fileName: message.fileName,
+        tabId: typeof sender?.tab?.id === 'number' ? sender.tab.id : null,
+        frameId: 0,
+        mode: SESSION_MODE.CLIPBOARD,
       });
     }
 
@@ -84,14 +116,19 @@ addAsyncMessageListener(async (message, sender) => {
 });
 
 ext.runtime.onConnect.addListener((port) => {
-  if (port.name !== PORT_NAME) {
-    disconnectPortSafe(port);
-    return;
+  const senderUrl = port.sender?.url ?? '';
+  let expectedMode = null;
+
+  if (port.name === PORT_NAME && senderUrl.startsWith(ext.runtime.getURL('ui/prompt.html'))) {
+    expectedMode = SESSION_MODE.INJECT;
+  } else if (
+    port.name === CLIPBOARD_PORT_NAME &&
+    senderUrl.startsWith(ext.runtime.getURL('ui/clipboard.html'))
+  ) {
+    expectedMode = SESSION_MODE.CLIPBOARD;
   }
 
-  const expectedPrefix = ext.runtime.getURL('ui/prompt.html');
-  const senderUrl = port.sender?.url ?? '';
-  if (!senderUrl.startsWith(expectedPrefix)) {
+  if (!expectedMode) {
     disconnectPortSafe(port);
     return;
   }
@@ -104,11 +141,13 @@ ext.runtime.onConnect.addListener((port) => {
 
     switch (msg.type) {
       case MSG.PROMPT_BIND: {
+        const senderTabId = typeof port.sender?.tab?.id === 'number' ? port.sender.tab.id : null;
         const res = store.bindPrompt({
           sessionId: msg.sessionId,
           promptToken: msg.promptToken,
-          senderTabId: port.sender?.tab?.id,
+          senderTabId,
           port,
+          expectedMode,
         });
         if (res.ok) {
           boundSessionId = msg.sessionId;
@@ -133,7 +172,7 @@ ext.runtime.onConnect.addListener((port) => {
         if (boundSessionId) {
           const destroyed = store.destroySession(boundSessionId);
           boundSessionId = null;
-          if (destroyed) {
+          if (destroyed && destroyed.mode !== SESSION_MODE.CLIPBOARD) {
             closeOverlaySafe(destroyed.tabId, destroyed.frameId, destroyed.sessionId);
           }
         }
@@ -160,6 +199,17 @@ ext.runtime.onConnect.addListener((port) => {
           boundSessionId = null;
           const secret = res.plaintext;
           res.plaintext = '';
+
+          if (res.mode === SESSION_MODE.CLIPBOARD) {
+            postPortSafe(port, {
+              type: MSG.DECRYPT_RESULT,
+              ok: true,
+              code: DECRYPT_CODE.OK,
+              secret,
+            });
+            return;
+          }
+
           try {
             const ack = await sendTabMessage(
               res.tabId,
@@ -193,7 +243,7 @@ ext.runtime.onConnect.addListener((port) => {
         if (res.exhausted) {
           boundSessionId = null;
           postPortSafe(port, { type: MSG.DECRYPT_RESULT, ...res });
-          if (typeof res.tabId === 'number') {
+          if (res.mode !== SESSION_MODE.CLIPBOARD && typeof res.tabId === 'number') {
             scheduledCloseTimer = setTimeout(() => {
               scheduledCloseTimer = null;
               closeOverlaySafe(res.tabId, res.frameId, sessionId);
@@ -212,7 +262,7 @@ ext.runtime.onConnect.addListener((port) => {
     if (boundSessionId) {
       const destroyed = store.destroySession(boundSessionId);
       boundSessionId = null;
-      if (destroyed) {
+      if (destroyed && destroyed.mode !== SESSION_MODE.CLIPBOARD) {
         closeOverlaySafe(destroyed.tabId, destroyed.frameId, destroyed.sessionId);
       }
     }

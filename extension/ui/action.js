@@ -7,6 +7,7 @@ const detailTextEl = document.getElementById('detail-text');
 const metaTextEl = document.getElementById('meta-text');
 const actionsBoxEl = document.getElementById('actions-box');
 const grantBtnEl = document.getElementById('grant-btn');
+const openClipboardBtnEl = document.getElementById('open-clipboard-btn');
 
 const isFirefox = typeof globalThis.browser !== 'undefined';
 
@@ -227,6 +228,29 @@ grantBtnEl.addEventListener('click', async () => {
       url: `chrome://extensions/?id=${ext.runtime.id}`,
     });
   }
+});
+
+openClipboardBtnEl?.addEventListener('click', async () => {
+  const url = ext.runtime.getURL('ui/clipboard.html');
+  let opened = false;
+  if (typeof ext?.windows?.create === 'function') {
+    try {
+      await ext.windows.create({
+        url,
+        type: 'popup',
+        width: 420,
+        height: 500,
+        focused: true,
+      });
+      opened = true;
+    } catch {
+      opened = false;
+    }
+  }
+  if (!opened && typeof ext?.tabs?.create === 'function') {
+    await ext.tabs.create({ url, active: true });
+  }
+  window.close();
 });
 
 refreshStatus();

@@ -5,7 +5,7 @@ import test from 'node:test';
 
 import { SessionStore } from '../extension/background/session-store.js';
 import { createWasmDecryptor } from '../extension/background/wasm-crypto.js';
-import { DECRYPT_CODE } from '../extension/shared/protocol.js';
+import { DECRYPT_CODE, SESSION_MODE } from '../extension/shared/protocol.js';
 import { ROOT_DIR, readBuiltWasmBytes } from './helpers/load-wasm.mjs';
 
 const SAMPLE_PNG_PATH = path.join(ROOT_DIR, 'demo', 'sample-credential.png');
@@ -187,4 +187,67 @@ test('SessionStore valida tokens, bloquea concurrencia, limpia por cancelación,
   assert.deepEqual(expiredIds, [s4.sessionId]);
   assert.equal(storeTtl.hasSession(s4.sessionId), false);
   assert.equal(buf4.every((b) => b === 0), true);
+});
+
+test('SessionStore soporta modo CLIPBOARD sin tabId, aísla el binding y limpia al finalizar o agotar intentos', async () => {
+  const rawPng = await fs.promises.readFile(SAMPLE_PNG_PATH);
+  const bytesOk = new Uint8Array(rawPng);
+  const store = new SessionStore({ decryptFn: wasmDecryptFn });
+
+  const created = store.createSession({
+    imageBytes: bytesOk,
+    fileName: 'sample-credential.png',
+    tabId: null,
+    mode: SESSION_MODE.CLIPBOARD,
+  });
+  assert.equal(created.ok, true);
+
+  // Un diálogo web (INJECT) no puede vincular una sesión CLIPBOARD
+  const crossBind = store.bindPrompt({
+    sessionId: created.sessionId,
+    promptToken: created.promptToken,
+    senderTabId: null,
+    expectedMode: SESSION_MODE.INJECT,
+  });
+  assert.equal(crossBind.ok, false);
+  assert.equal(crossBind.code, 'UNAUTHORIZED');
+
+  const bound = store.bindPrompt({
+    sessionId: created.sessionId,
+    promptToken: created.promptToken,
+    senderTabId: null,
+    expectedMode: SESSION_MODE.CLIPBOARD,
+  });
+  assert.equal(bound.ok, true);
+
+  const decrypted = await store.attemptDecrypt(created.sessionId, 'tegere-demo-2026');
+  assert.equal(decrypted.ok, true);
+  assert.equal(decrypted.mode, SESSION_MODE.CLIPBOARD);
+  assert.equal(decrypted.plaintext, 'S3cr3t#Tegere!2026');
+  assert.equal(bytesOk.every((b) => b === 0), true);
+  assert.equal(store.hasSession(created.sessionId), false);
+
+  // Agotamiento tras 3 fallos en modo CLIPBOARD
+  const bytesFail = new Uint8Array(rawPng);
+  const sFail = store.createSession({
+    imageBytes: bytesFail,
+    fileName: 'sample-credential.png',
+    tabId: null,
+    mode: SESSION_MODE.CLIPBOARD,
+  });
+  store.bindPrompt({
+    sessionId: sFail.sessionId,
+    promptToken: sFail.promptToken,
+    senderTabId: null,
+    expectedMode: SESSION_MODE.CLIPBOARD,
+  });
+
+  await store.attemptDecrypt(sFail.sessionId, 'mal-1');
+  await store.attemptDecrypt(sFail.sessionId, 'mal-2');
+  const thirdFail = await store.attemptDecrypt(sFail.sessionId, 'mal-3');
+  assert.equal(thirdFail.ok, false);
+  assert.equal(thirdFail.exhausted, true);
+  assert.equal(thirdFail.mode, SESSION_MODE.CLIPBOARD);
+  assert.equal(bytesFail.every((b) => b === 0), true);
+  assert.equal(store.hasSession(sFail.sessionId), false);
 });

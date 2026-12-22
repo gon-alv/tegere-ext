@@ -4,11 +4,19 @@ export const MIN_REQUIRED_PIXELS = 187; // ceil((54 + 16) * 8 / 3)
 export const SESSION_TTL_MS = 5 * 60 * 1000; // 5 minutos
 export const HEARTBEAT_INTERVAL_MS = 20_000; // 20 segundos (mantiene vivo SW en Chromium MV3)
 export const EXHAUSTED_CLOSE_DELAY_MS = 850;
+export const CLIPBOARD_CLEAR_DELAY_MS = 15_000;
 export const PORT_NAME = 'tegere-prompt';
+export const CLIPBOARD_PORT_NAME = 'tegere-clipboard';
+
+export const SESSION_MODE = Object.freeze({
+  INJECT: 'inject',
+  CLIPBOARD: 'clipboard',
+});
 
 export const MSG = Object.freeze({
   PING: 'TEGERE_PING',
   CREATE_SESSION: 'TEGERE_CREATE_SESSION',
+  CREATE_CLIPBOARD_SESSION: 'TEGERE_CREATE_CLIPBOARD_SESSION',
   CANCEL_SESSION: 'TEGERE_CANCEL_SESSION',
   INJECT_SECRET: 'TEGERE_INJECT_SECRET',
   CLOSE_OVERLAY: 'TEGERE_CLOSE_OVERLAY',
