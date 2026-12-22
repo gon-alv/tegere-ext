@@ -1,5 +1,5 @@
 import { ext, sendTabMessage } from '../shared/browser-polyfill.js';
-import { MSG } from '../shared/protocol.js';
+import { formatPasswordInputsMeta, pingTabFrames } from './tab-status.js';
 
 const versionEl = document.getElementById('ext-version');
 const statusBadgeEl = document.getElementById('status-badge');
@@ -39,15 +39,6 @@ function isRestrictedBrowserUrl(url) {
     url.startsWith('chrome-extension://') ||
     url.startsWith('view-source:')
   );
-}
-
-async function pingActiveTab(tabId) {
-  try {
-    const res = await sendTabMessage(tabId, { type: MSG.PING }, 0);
-    return res?.ok ? res : null;
-  } catch {
-    return null;
-  }
 }
 
 async function injectContentScript(tabId) {
@@ -110,18 +101,13 @@ async function refreshStatus() {
     return;
   }
 
-  const ping = await pingActiveTab(currentTab.id);
+  const ping = await pingTabFrames({ ext, sendTabMessage, tabId: currentTab.id });
   if (ping) {
-    const count = ping.passwordInputs ?? 0;
-    const countText =
-      count === 1
-        ? '1 campo de contraseña detectado.'
-        : `${count} campos de contraseña detectados.`;
     setStatus({
       ok: true,
       badge: 'Activo en este sitio',
       detail: 'Tegere está escuchando el arrastre de imágenes .png sobre campos de contraseña.',
-      meta: countText,
+      meta: formatPasswordInputsMeta(ping.passwordInputs ?? 0),
     });
     return;
   }
@@ -143,13 +129,13 @@ async function refreshStatus() {
     if (allowedFile) {
       const injected = await injectContentScript(currentTab.id);
       if (injected) {
-        const retryPing = await pingActiveTab(currentTab.id);
+        const retryPing = await pingTabFrames({ ext, sendTabMessage, tabId: currentTab.id });
         if (retryPing) {
           setStatus({
             ok: true,
             badge: 'Activo en este sitio',
             detail: 'Tegere activado correctamente sobre el archivo local.',
-            meta: `${retryPing.passwordInputs ?? 0} campo(s) de contraseña detectado(s).`,
+            meta: formatPasswordInputsMeta(retryPing.passwordInputs ?? 0),
           });
           return;
         }
@@ -182,13 +168,13 @@ async function refreshStatus() {
   if (hasWebPerms) {
     const injected = await injectContentScript(currentTab.id);
     if (injected) {
-      const retryPing = await pingActiveTab(currentTab.id);
+      const retryPing = await pingTabFrames({ ext, sendTabMessage, tabId: currentTab.id });
       if (retryPing) {
         setStatus({
           ok: true,
           badge: 'Activo en este sitio',
           detail: 'Tegere inyectado y listo en esta pestaña.',
-          meta: `${retryPing.passwordInputs ?? 0} campo(s) de contraseña detectado(s).`,
+          meta: formatPasswordInputsMeta(retryPing.passwordInputs ?? 0),
         });
         return;
       }

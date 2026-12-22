@@ -2,20 +2,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import { SessionStore } from '../extension/background/session-store.js';
 import { createWasmDecryptor } from '../extension/background/wasm-crypto.js';
 import { DECRYPT_CODE } from '../extension/shared/protocol.js';
+import { ROOT_DIR, readBuiltWasmBytes } from './helpers/load-wasm.mjs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
-
-const WASM_PATH = path.join(ROOT_DIR, 'dist', 'chromium', 'wasm', 'tegere_wasm.wasm');
 const SAMPLE_PNG_PATH = path.join(ROOT_DIR, 'demo', 'sample-credential.png');
 
-const wasmDecryptFn = createWasmDecryptor(() => fs.promises.readFile(WASM_PATH));
+const wasmDecryptFn = createWasmDecryptor(readBuiltWasmBytes);
 
 function makeSyntheticValidPngBytes() {
   const buf = new Uint8Array(64);

@@ -290,8 +290,11 @@ S3cr3t#Tegere!2026
 
 - `package.json` y `wasm/Cargo.toml` quedaron sincronizados con la versión del manifiesto (`0.1.1`).
 - Los artefactos de `release/` no están versionados: `.gitignore` ignora `release/` completo (junto con `*.zip` y `*.xpi`).
-- El repositorio remoto de `tegere` aún no tiene el tag `v0.2.0`; el build usa el commit fijado en `wasm/Cargo.toml`.
-- Las pruebas Node dependen de que exista `dist/chromium/wasm/tegere_wasm.wasm`; hay que ejecutar el build antes en un clon limpio.
-- La instalación permanente en Firefox normal requiere un XPI firmado por AMO.
-- El popup comprueba el estado del content script en el frame principal (`frameId: 0`); los campos situados solo en iframes pueden no reflejarse en el contador del popup.
-- La función de **encriptar mensajes dentro de imágenes** fue evaluada técnicamente, pero **no está incluida en la versión 0.1.1**. Queda propuesta para una versión futura.
+- Las mejoras post-`0.1.1` en `main` resolvieron:
+  - Las pruebas Node invocan automáticamente `scripts/build.mjs` mediante `tests/helpers/load-wasm.mjs` si falta `dist/chromium/wasm/tegere_wasm.wasm`.
+  - Se añadió `scripts/package-release.mjs` (`npm run lint:firefox` y `npm run package`) para validar versiones, ejecutar `web-ext lint`, empaquetar `.zip`/`.xpi` y generar `SHA256SUMS.txt`.
+  - El popup (`extension/ui/tab-status.js` + `action.js`) inspecciona todos los frames de la pestaña activa para contabilizar campos de contraseña también dentro de `<iframe>`.
+- Pendientes para futuras versiones:
+  - El repositorio remoto de `tegere` aún no tiene el tag `v0.2.0`; el build usa el commit fijado en `wasm/Cargo.toml`.
+  - La instalación permanente en Firefox normal requiere un XPI firmado por AMO.
+  - La función de **encriptar mensajes dentro de imágenes** fue evaluada técnicamente, pero **no está incluida en la versión 0.1.1**. Queda propuesta para una versión futura.

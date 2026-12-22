@@ -168,7 +168,10 @@ function compileWasm() {
     { stdio: 'inherit', cwd: ROOT_DIR },
   );
   if (res.status !== 0) {
-    throw new Error(`cargo build falló con código ${res.status ?? 'desconocido'}.`);
+    throw new Error(
+      `cargo build falló con código ${res.status ?? 'desconocido'}. ` +
+        'Verifica que el target wasm32-unknown-unknown esté instalado, p. ej. con "rustup target add wasm32-unknown-unknown".',
+    );
   }
   if (!fs.existsSync(WASM_OUT)) {
     throw new Error(`No se encontró el binario compilado en ${WASM_OUT}`);

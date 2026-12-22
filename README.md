@@ -35,8 +35,14 @@ node scripts/build.mjs
 # 2. Ejecutar tests unitarios FFI del crate Rust tegere-wasm
 cargo test --manifest-path wasm/Cargo.toml
 
-# 3. Ejecutar suite de pruebas Node.js (WASM real + SessionStore + PNG/Base64)
-node --test tests/*.test.mjs
+# 3. Ejecutar suite de pruebas Node.js (WASM real + SessionStore + PNG/Base64 + popup)
+npm test
+
+# 4. Validar el manifiesto de Firefox con web-ext lint
+npm run lint:firefox
+
+# 5. Generar artefactos .zip / .xpi y SHA256SUMS.txt en release/
+npm run package
 ```
 
 ## Cargar la extensión y probarla localmente

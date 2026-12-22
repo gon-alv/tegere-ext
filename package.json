@@ -7,6 +7,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "demo": "node scripts/serve-demo.mjs",
+    "lint:firefox": "node scripts/package-release.mjs --lint-only",
+    "package": "node scripts/package-release.mjs",
     "test": "node --test tests/*.test.mjs"
   }
 }
