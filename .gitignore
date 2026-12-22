@@ -1,1 +1,7 @@
 CONTEXTO_EXTENSION.md
+dist/
+wasm/target/
+target/
+release/
+*.zip
+*.xpi

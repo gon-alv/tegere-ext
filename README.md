@@ -12,9 +12,9 @@ Extensión de navegador **Manifest V3** (compatible con **Chromium/Brave/Chrome*
 
 ## Requisitos
 
-- **Rust y Cargo** (`1.100.1+`, `edition = "2024"`) con target `wasm32-unknown-unknown` instalado (en Arch/CachyOS: `sudo pacman -S rust rust-wasm`).
+- **Rust y Cargo** (`1.100.1+`, `edition = "2024"`) con el target `wasm32-unknown-unknown` instalado (`rustup target add wasm32-unknown-unknown`, o en Arch/CachyOS: `sudo pacman -S rust rust-wasm`).
 - **Node.js** (`v22+` / `v26` probado) para el script de empaquetado y las pruebas automatizadas.
-- Repositorio hermano `tegere` en `../Steg-App` (versión `0.2.0` con `decrypt_bytes` y features opcionales).
+- El núcleo criptográfico `tegere` (`v0.2.0`) se obtiene automáticamente desde GitHub mediante un commit fijado en `wasm/Cargo.toml` para garantizar builds reproducibles sin depender de repositorios locales.
 
 ## Estructura del proyecto
 
@@ -24,6 +24,7 @@ Extensión de navegador **Manifest V3** (compatible con **Chromium/Brave/Chrome*
 - `demo/`: página de prueba (`login-test.html`) e imagen real (`sample-credential.png`) creada con `tegere`.
 - `tests/`: pruebas automatizadas con `node --test`.
 - `docs/ARQUITECTURA.md`: documentación técnica detallada del diseño, seguridad y ABI WASM.
+- `docs/RESUMEN_VERSION_0.1.1.md`: resumen del trabajo, verificación y estado de la versión `0.1.1`.
 
 ## Compilación y pruebas
 

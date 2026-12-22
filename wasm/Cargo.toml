@@ -1,6 +1,6 @@
 [package]
 name = "tegere-wasm"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Puente WebAssembly (cdylib) del núcleo criptográfico tegere para la extensión de navegador"
 publish = false

@@ -1,6 +1,6 @@
 {
   "name": "tegere-ext",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Extensión de navegador MV3 (Firefox + Chromium) para desencriptar contraseñas ocultas en imágenes Tegere mediante WebAssembly",
